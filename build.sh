@@ -28,9 +28,7 @@ CC_ADDITION_FLAGS="LD=$LD"
 OUT="../out"
 
 TARGET_KERNEL_FILE=arch/arm64/boot/Image
-TARGET_KERNEL_DTB=arch/arm64/boot/dtb
-TARGET_KERNEL_DTBO=arch/arm64/boot/dtbo.img
-TARGET_KERNEL_NAME=LineageOS-Kernel
+TARGET_KERNEL_NAME=Akitlove-Kernel
 
 DEFCONFIG_PATH=arch/arm64/configs
 DEFCONFIG_NAME=vendor/picasso_user_defconfig
@@ -63,15 +61,6 @@ get_kernel_mod_version(){
         v="$(make -s kernelversion 2>/dev/null || true)"
     fi
     printf '%s' "$v"
-}
-
-link_all_dtb_files(){
-    local dtb_dir="$OUT/arch/arm64/boot/dts/vendor/qcom"
-    if [ ! -d "$dtb_dir" ]; then
-        echo "Warning: dtb directory $dtb_dir not found, skipping dtb link"
-        return 1
-    fi
-    find "$dtb_dir" -name '*.dtb' -exec cat {} + > "$OUT/arch/arm64/boot/dtb"
 }
 
 make_defconfig(){
@@ -119,7 +108,6 @@ generate_flashable(){
     cd "$OUT" || { echo "Error: cannot cd to $OUT"; return 1; }
 
     [ -f "$TARGET_KERNEL_FILE" ] || { echo "Error: $TARGET_KERNEL_FILE missing"; return 1; }
-    [ -f "$TARGET_KERNEL_DTB" ] || { echo "Error: $TARGET_KERNEL_DTB missing"; return 1; }
 
     if [ ! -d "$ANYKERNEL_PATH" ]; then
         echo ' Getting AnyKernel '
@@ -134,13 +122,6 @@ generate_flashable(){
 
     echo ' Copying Kernel File '
     cp -r "$TARGET_KERNEL_FILE" "$ANYKERNEL_PATH/" || return 1
-    cp -r "$TARGET_KERNEL_DTB" "$ANYKERNEL_PATH/" || return 1
-    if [ -f "$TARGET_KERNEL_DTBO" ]; then
-        cp -r "$TARGET_KERNEL_DTBO" "$ANYKERNEL_PATH/" || return 1
-    else
-        echo ' Warning: dtbo.img missing, keeping the ROM dtbo partition '
-    fi
-
     echo ' Packaging flashable Kernel '
     cd "$ANYKERNEL_PATH" || return 1
     local zip_name="$TARGET_KERNEL_NAME-$CURRENT_TIME-$kernel_mod_version.zip"
@@ -209,7 +190,6 @@ main(){
             clean || return 1
             make_defconfig || return 1
             build_kernel || return 1
-            link_all_dtb_files || echo "Warning: failed to link dtb files"
             generate_flashable
             ;;
         flashable)
@@ -222,7 +202,6 @@ main(){
         all)
             make_defconfig || return 1
             build_kernel || return 1
-            link_all_dtb_files || echo "Warning: failed to link dtb files"
             generate_flashable
             ;;
         defconfig)
